@@ -1,24 +1,12 @@
-"""Command line: list model options, or search and print the top 10 approved listings."""
+"""Command line: list model options, search and print the top 10, or serve the picker page."""
 
 import argparse
 import sys
 
 from carsearch import search as search_module
-from carsearch import toyota_europe
-from carsearch.criteria import FUEL_TYPES, TRANSMISSIONS, SearchCriteria
+from carsearch import toyota_europe, web
+from carsearch.criteria import FUEL_TYPES, TRANSMISSIONS, SearchCriteria, parse_models
 from carsearch.listing import Listing
-
-
-def parse_models(brands: list[str], model_args: list[str]) -> dict[str, list[str]]:
-    models: dict[str, list[str]] = {brand: [] for brand in brands}
-    for arg in model_args:
-        brand, sep, model = arg.partition(":")
-        if not sep or not model:
-            raise ValueError(f"--model must look like Brand:Model, got {arg!r}.")
-        if brand not in models:
-            raise ValueError(f"--model {arg!r} names brand {brand!r}, which is not in --brand.")
-        models[brand].append(model)
-    return models
 
 
 def format_listing(rank: int, listing: Listing) -> str:
@@ -46,6 +34,10 @@ def build_parser() -> argparse.ArgumentParser:
     find.add_argument("--min-year", type=int)
     find.add_argument("--fuel", action="append", default=[], choices=FUEL_TYPES)
     find.add_argument("--transmission", action="append", default=[], choices=TRANSMISSIONS)
+
+    serve = commands.add_parser("serve", help="Serve the picker page.")
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8000)
     return parser
 
 
@@ -54,6 +46,9 @@ def main(argv: list[str]) -> int:
     if args.command == "models":
         for name in sorted(toyota_europe.fetch_model_options(toyota_europe.SITES[args.brand])):
             print(name)
+        return 0
+    if args.command == "serve":
+        web.serve(args.host, args.port)
         return 0
 
     criteria = SearchCriteria(

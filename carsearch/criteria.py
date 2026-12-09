@@ -33,3 +33,15 @@ class SearchCriteria:
         unknown_gearboxes = set(self.transmissions) - set(TRANSMISSIONS)
         if unknown_gearboxes:
             raise ValueError(f"Unknown transmissions: {sorted(unknown_gearboxes)}. Choose from {TRANSMISSIONS}.")
+
+
+def parse_models(brands: list[str], model_args: list[str]) -> dict[str, list[str]]:
+    models: dict[str, list[str]] = {brand: [] for brand in brands}
+    for arg in model_args:
+        brand, sep, model = arg.partition(":")
+        if not sep or not model:
+            raise ValueError(f"Model must look like Brand:Model, got {arg!r}.")
+        if brand not in models:
+            raise ValueError(f"Model {arg!r} names brand {brand!r}, which was not chosen.")
+        models[brand].append(model)
+    return models
