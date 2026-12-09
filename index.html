@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Approved used car search</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf7f4,#16130f);--card:light-dark(#fff,#211d18);--ink:light-dark(#1a1817,#f3eee8);--muted:light-dark(#5f5a55,#b4ada5);--line:light-dark(#e4ddd6,#3a342d);--accent:light-dark(#0d7680,#4fc3cc);--accent-ink:light-dark(#fff,#0b1416);--warn:light-dark(#990f3d,#ff8aa8)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+main{max-width:980px;margin:0 auto;padding:clamp(24px,4vw,56px) max(4vw,16px) 64px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;margin:0 0 8px;text-wrap:balance}
+.lede{color:var(--muted);margin:0 0 28px;max-width:62ch}
+fieldset{border:1px solid var(--line);background:var(--card);border-radius:10px;margin:0 0 14px;padding:14px 16px 16px}
+legend{font-weight:600;padding:0 6px}
+legend small{font-weight:400;color:var(--muted);margin-left:6px}
+.grid,.row{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.chip span{display:inline-block;padding:8px 14px;min-height:40px;border:1px solid var(--line);border-radius:999px;background:var(--bg);user-select:none}
+.chip input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chip input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+.numbers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin-bottom:14px}
+.numbers label{display:flex;flex-direction:column;font-size:14px;color:var(--muted);gap:4px}
+.numbers input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.numbers input:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+h3{font-size:14px;font-weight:600;margin:12px 0 8px}
+h3 small{font-weight:400;color:var(--muted)}
+#go{font:inherit;font-weight:600;font-size:17px;padding:12px 26px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);cursor:pointer;min-height:48px}
+#go:disabled{opacity:.5;cursor:progress}
+#results{margin-top:32px}
+h2{font-size:28px;line-height:1.1;margin:0 0 12px}
+.cars{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+.car{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:4px 14px;padding:14px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.rank{font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums}
+.title{font-weight:800;font-size:18px;color:var(--accent);text-decoration:none}
+.title:hover{text-decoration:underline}
+.version{display:block;color:var(--ink)}
+.facts{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--muted);font-size:14px;margin-top:2px}
+.dealer{font-size:14px;color:var(--muted);margin-top:2px}
+.dealer a{color:inherit}
+.price{font-weight:800;font-size:20px;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.note{color:var(--muted)}
+.error{color:var(--warn);font-weight:600}
+.empty{color:var(--muted)}
+footer{margin-top:40px;font-size:13px;color:var(--muted)}
+@media(max-width:600px){.car{grid-template-columns:1.8em minmax(0,1fr)}.price{grid-column:2;text-align:left}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Approved used car search</h1>
+  <p class="lede">Pick brands, models and must-haves. You get the 10 cheapest manufacturer-approved cars in UK stock, with a link to each one on the brand's own site.</p>
+
+  <form id="search" novalidate>
+    <fieldset><legend>Brands</legend><div class="row" id="brands"></div></fieldset>
+    <div id="models"></div>
+    <fieldset>
+      <legend>Must-haves</legend>
+      <div class="numbers">
+        <label for="maxPrice">Max price (£)<input id="maxPrice" name="maxPrice" inputmode="numeric" placeholder="Any"></label>
+        <label for="maxMileage">Max mileage<input id="maxMileage" name="maxMileage" inputmode="numeric" placeholder="Any"></label>
+        <label for="minYear">Registered from (year)<input id="minYear" name="minYear" inputmode="numeric" placeholder="Any"></label>
+      </div>
+      <h3>Fuel <small>none ticked = any</small></h3>
+      <div class="row" id="fuels"></div>
+      <h3>Transmission <small>none ticked = any</small></h3>
+      <div class="row" id="gearboxes"></div>
+    </fieldset>
+    <button id="go" type="submit">Find top 10</button>
+  </form>
+
+  <section id="results" aria-live="polite"></section>
+
+  <footer>Toyota Approved Used and Lexus SELECT stock, read live from toyota.co.uk and lexus.co.uk. Ranked cheapest first, then lowest mileage, then newest.</footer>
+</main>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

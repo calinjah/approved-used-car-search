@@ -1,6 +1,0 @@
-[project]
-name = "approved-used-car-search"
-version = "0.1.0"
-description = "Search UK manufacturer approved-used car listings"
-requires-python = ">=3.11"
-dependencies = []

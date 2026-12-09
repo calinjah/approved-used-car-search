@@ -1,45 +1,33 @@
 # Approved used car search
 
-Searches UK manufacturer approved-used stock and returns the top 10 listings, with a link to each car on the brand's own site.
+**Open it:** https://calinjah.github.io/approved-used-car-search/
+
+Pick brands, models and must-haves, and get the 10 cheapest manufacturer-approved cars in UK stock, with a link to each car on the brand's own site.
 
 Supported brands: **Toyota** and **Lexus** (both on Toyota Europe's used-car platform). BMW, Audi, Mercedes-Benz and Volkswagen are planned; see the [source map](https://claude.ai/artifact/HdsQUb995fqPnEmYJZbWPB) for what blocks each one today.
 
-Python 3.11 or later, standard library only.
+## How it works
 
-## Usage
+It's a static page, served by GitHub Pages. Your browser calls Toyota Europe's listings API directly, and that API accepts calls from any website. There's no server and nothing to install.
 
-### Picker page
+- When you tick a brand, the page loads that brand's models in stock, which takes a few seconds.
+- Only cars in the brand's approved scheme are shown: Toyota Approved Used and Lexus SELECT.
+- Results are ranked cheapest first, then by lower mileage, then by newer registration.
 
-```
-python -m carsearch serve
-```
+## Develop
 
-Open http://127.0.0.1:8000/, tick brands, models and must-haves, and press **Find top 10**. The page loads each brand's model list from the listings API when it starts, which takes about 10 seconds.
-
-### Command line
-
-List the model options for a brand:
+Run it locally from any static file server, for example:
 
 ```
-python -m carsearch models Toyota
+python3 -m http.server 8000
 ```
 
-Search, choosing brands, models and must-haves:
-
-```
-python -m carsearch search \
-  --brand Toyota --brand Lexus \
-  --model Toyota:RAV4 --model Lexus:NX \
-  --max-price 30000 --max-mileage 40000 --min-year 2021 \
-  --fuel Hybrid --transmission Automatic
-```
-
-Leave out `--model` for a brand to search all its models. Fuel options: Petrol, Diesel, Hybrid, Plug-In Hybrid, All-Electric. Transmission: Automatic, Manual.
-
-Only cars in the brand's approved scheme are returned (Toyota Approved Used, Lexus SELECT). Results are ranked cheapest first, then by lower mileage, then newer registration.
+Then open http://127.0.0.1:8000/.
 
 ## Tests
 
+You need Node 20 or later. There are no dependencies to install.
+
 ```
-python -m unittest discover -s tests -t .
+npm test
 ```

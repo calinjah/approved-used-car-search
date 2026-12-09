@@ -3,64 +3,66 @@
 Searches UK manufacturer approved-used stock across brands and returns the top 10 listings, with links to each car on the brand's own site. The user picks brands, models and must-haves as options.
 
 ## Architecture
-- **Stack:** Python 3.11+, standard library only. Chosen so the tool runs anywhere with no install step. The picker page uses `http.server`, and HTTP calls use `urllib`.
-- **Infrastructure:** none yet. It runs locally (`python -m carsearch serve`, which binds to 127.0.0.1 by default). It may be deployed publicly later, so respect each brand site's terms (see Security).
-- **Auth:** none. The tool reads public listing data only.
+- **Stack:** a static web page: plain HTML, CSS and JavaScript ES modules, with no framework and no build step. It's hosted on GitHub Pages from `main` (repo root) at https://calinjah.github.io/approved-used-car-search/. It was chosen so the user can just open a link, with no server or install. It replaced an earlier Python version.
+- **Infrastructure:** GitHub Pages only. The browser calls the brand APIs directly. This only works because the Toyota Europe API sends `Access-Control-Allow-Origin: *`. A brand whose API doesn't allow cross-origin calls can't be added without a server.
+- **Auth:** none. The page reads public listing data only.
 - **External services:**
   - Toyota Europe used-car API (`usc-webcomponents.toyota-europe.com/v1/api/usedcars/results/gb/en`), which serves both Toyota and Lexus.
   - Model options come from the same API: one call gets the model codes in stock, then one small call per code gets its name. Don't scrape the brand stock pages for them, because their cache sometimes serves a version without the model list.
 - **Brand status:** Toyota and Lexus are implemented. BMW, Audi, Mercedes-Benz and Volkswagen are planned but blocked today. See the [source map](https://claude.ai/artifact/HdsQUb995fqPnEmYJZbWPB).
 
 Directory map:
-- `carsearch/criteria.py`: `SearchCriteria` (validated user choices) and `parse_models`.
-- `carsearch/listing.py`: `Listing`, the common shape of a car whatever its source.
-- `carsearch/toyota_europe.py`: adapter for the Toyota Europe platform (Toyota and Lexus). It builds requests, parses results, checks approved status and builds listing URLs.
-- `carsearch/search.py`: runs every chosen brand, ranks the results and returns the top 10.
-- `carsearch/web.py`: the picker page (form, results, HTTP handler).
-- `carsearch/http.py`: thin JSON POST helper.
-- `carsearch/__main__.py`: CLI with the `models`, `search` and `serve` commands.
-- `tests/`: unittest tests. `tests/fixtures/` holds trimmed real API and page responses.
+- `index.html`: the page and its styles.
+- `src/app.js`: DOM wiring only (events, loading states). All logic lives in the other modules.
+- `src/page.js`: pure page helpers. It turns form values into criteria and renders listings and model boxes to escaped HTML.
+- `src/criteria.js`: builds and validates the search (`makeCriteria`, `parseOptionalInt`, fuel and gearbox options).
+- `src/toyotaEurope.js`: adapter for the Toyota Europe platform (Toyota and Lexus). It builds requests, parses results, checks approved status and builds listing URLs.
+- `src/search.js`: runs every chosen brand, resolves model names to codes, ranks the results and returns the top 10.
+- `src/http.js`: the one network helper, `postJson`.
+- `tests/`: `node:test` suites. `tests/fixtures/` holds trimmed real API responses.
 
 ## Conventions
-- **Naming:** modules are named for their concern (`toyota_europe`, `criteria`), never `utils`. Adapter modules are named for the platform, not the brand, when brands share one. Test files are named `tests/test_<module>.py`.
-- **New brands:** add a new adapter module that returns `Listing` objects, and register it in `search.py`. Keep brand-specific codes and IDs inside the adapter.
-- **Synchronous code:** there is no asyncio.
-- **Error handling:** follow the one-path rule. Validate at boundaries (CLI args, form input, HTTP responses, page parsing) and raise `ValueError` with a message that says what to choose instead. Don't swallow errors, add silent fallbacks, use defaults for required data, or retry a request in the hope of a different answer. The web handler is the only place that catches broadly: it turns `ValueError` into a 400 page and other errors into a 500 page, and logs the traceback.
+- **Naming:** modules are named for their concern in camelCase (`toyotaEurope.js`, `criteria.js`), never `utils`. Adapter modules are named for the platform, not the brand, when brands share one. Tests are named `tests/<module>.test.js`.
+- **New brands:** add an adapter module that returns listing objects of the same shape (see `parseListing`), and register it in `search.js`. Keep brand-specific codes and IDs inside the adapter.
+- **Async:** always use async/await. Functions that hit the network take `post` (normally `postJson`) as their first argument, so tests can pass a fake. Don't mock modules.
+- **Error handling:** follow the one-path rule. Validate at boundaries (form input, HTTP responses, API data) and throw an `Error` whose message says what is wrong. Don't swallow errors, add silent fallbacks, use defaults for required data, or retry a request in the hope of a different answer. `app.js` is the only place that catches: it shows the message on the page.
 - **Layer rules:**
-  - Only adapters talk to brand sites or APIs.
-  - `search.py` and `web.py` only see `SearchCriteria` and `Listing`.
-  - All network calls go through `carsearch/http.py`.
+  - Only adapters know brand APIs.
+  - `search.js` and `page.js` only see criteria and listing objects.
+  - All network calls go through `src/http.js`.
+  - `app.js` holds no logic worth testing.
 - **Approved only:** brand feeds contain part-exchanges and other makes. Keep only cars in the brand's approved scheme, checked by programme code in the adapter.
 - **Ranking:** cheapest first, then lowest mileage, then newest registration (`search.rank`).
+- **Dates:** keep registration dates as `YYYY-MM-DD` strings. Don't parse them with `new Date()`, because date-only strings parse as UTC.
 - **Style:** keep things simple. Don't add speculative abstractions or config. Each function does one thing. Keep diffs minimal and focused. When an interface changes, update all callers, with no shims.
 
 ## Libraries
-- **Used:** the Python standard library only, including `unittest` for tests.
-- **Prohibited without asking first:** any third-party dependency, such as requests, httpx, pytest, Flask or a headless browser. Ask before adding one.
+- **Used:** none. The page uses browser APIs only, plus one Google Font. Tests use Node's built-in `node:test` and `node:assert`.
+- **Prohibited without asking first:** any npm dependency, framework, bundler or build step, such as React, Vite, Jest or a headless-browser library. Ask before adding one.
 
 ## Testing
-- **Framework:** `unittest`. Run all tests with `python -m unittest discover -s tests -t .`.
+- **Framework:** `node:test`. Run all tests with `npm test`. You need Node 20 or later.
 - **Patterns:**
-  - Unit tests use fixtures trimmed from real responses. They never call live sites.
-  - Network calls are mocked at `carsearch.http`.
-  - Web tests start a real `ThreadingHTTPServer` on port 0.
-- **Coverage:** every request mapping, parser, ranking rule and error path has a test.
+  - Unit tests use fixtures trimmed from real responses and a fake `post`. They never call live sites.
+  - Rendering is tested through `page.js`'s pure functions.
+- **Coverage:** every request mapping, parser, ranking rule, form rule and error path has a test.
 - **Bugs:** first write a failing test that reproduces the bug. It stays in the suite as the regression test.
-- **Live check:** before calling a change to an adapter done, also run a real search with `python -m carsearch search ...` and open a couple of the result links.
+- **Live check:** before calling a change done, serve the folder (`python3 -m http.server`), run a real search in a browser at desktop and phone widths, and open a couple of the result links.
 
 ## Security
 - **Credentials:** none are needed. Never commit secrets or `.env` files.
-- **Input:** treat all form input as untrusted. Parse numbers explicitly, check options against known lists, and HTML-escape everything rendered, including data from brand sites.
+- **Input:** treat all form input as untrusted. Parse numbers explicitly, check options against known lists, and HTML-escape everything rendered (`escapeHtml`), including data from brand sites.
 - **Respecting the sites:**
   - Follow each site's robots.txt and terms. Don't work around bot protection (Audi and Mercedes-Benz currently return 403 to scripts).
   - Keep request volume low: page only until 10 approved cars are found.
   - BMW's terms allow personal, non-commercial use only. A public deployment needs a licensed data route for the blocked brands.
-- **Network binding:** the server binds to 127.0.0.1 by default.
+- **Public page:** the site is public, so anyone with the link can run searches. Only add a brand whose terms allow that. BMW's terms allow personal use only, so BMW can't go on this public page as it stands.
 
 ## Definition of Done
 A feature is complete when:
 1. The specified behaviour works in all described scenarios, checked against the live sites where relevant.
 2. The specified edge cases are handled, and bad input gives a clear error.
 3. A unit test exists and passes, and the whole suite passes.
-4. No lint errors are introduced. No linter is configured yet, so the code must at least compile cleanly with `python -m compileall carsearch`.
-5. The README is updated when usage, commands or supported brands change.
+4. No lint errors are introduced. No linter is configured yet, so the code must at least load with no errors in the browser console, and `node --check` must pass on each file in `src/`.
+5. The README is updated when usage or supported brands change.
+6. The page works at phone width (390px) as well as on desktop.

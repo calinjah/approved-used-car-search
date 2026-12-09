@@ -1,0 +1,10 @@
+{
+  "name": "approved-used-car-search",
+  "version": "0.2.0",
+  "description": "Search UK manufacturer approved-used car listings",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}
