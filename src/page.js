@@ -64,12 +64,32 @@ export function renderResults(listings) {
   return `<ol class="cars">${items}</ol>`;
 }
 
-export function renderModelBoxes(brand, modelNames) {
-  return [...modelNames]
+/** Checkbox rows for a drop-down panel. */
+export function renderOptions(name, values) {
+  return values
+    .map(
+      (v) =>
+        `<label class="option"><input type="checkbox" name="${name}" value="${escapeHtml(v)}"><span>${escapeHtml(v)}</span></label>`,
+    )
+    .join("");
+}
+
+/** One brand's models in the model drop-down: a heading, then alphabetical "Brand:Model" checkbox rows. */
+export function renderModelGroup(brand, modelNames) {
+  const rows = [...modelNames]
     .sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }))
     .map(
       (m) =>
-        `<label class="chip"><input type="checkbox" name="model" value="${escapeHtml(`${brand}:${m}`)}"><span>${escapeHtml(m)}</span></label>`,
+        `<label class="option" data-label="${escapeHtml(m.toLowerCase())}"><input type="checkbox" name="model" value="${escapeHtml(`${brand}:${m}`)}"><span>${escapeHtml(m)}</span></label>`,
     )
     .join("");
+  return `<div class="group-name">${escapeHtml(brand)}</div>${rows}`;
+}
+
+/** Text for a closed drop-down: up to two chosen names (model values lose their "Brand:"), then a count. */
+export function summaryLabel(values, emptyLabel) {
+  if (values.length === 0) return emptyLabel;
+  const names = values.map((v) => v.slice(v.indexOf(":") + 1));
+  const shown = names.slice(0, 2).join(", ");
+  return names.length > 2 ? `${shown} +${names.length - 2} more` : shown;
 }

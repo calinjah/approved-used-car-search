@@ -14,7 +14,7 @@ Searches UK manufacturer approved-used stock across brands and returns the top 1
 Directory map:
 - `index.html`: the page and its styles.
 - `src/app.js`: DOM wiring only (events, loading states). All logic lives in the other modules.
-- `src/page.js`: pure page helpers. It turns form values into criteria and renders listings and model boxes to escaped HTML.
+- `src/page.js`: pure page helpers. It turns form values into criteria and renders listings, drop-down options and drop-down summaries to escaped HTML.
 - `src/criteria.js`: builds and validates the search (`makeCriteria`, `parseOptionalInt`, fuel and gearbox options).
 - `src/toyotaEurope.js`: adapter for the Toyota Europe platform (Toyota and Lexus). It builds requests, parses results, checks approved status and builds listing URLs.
 - `src/search.js`: runs every chosen brand, resolves model names to codes, ranks the results and returns the top 10.

@@ -27,6 +27,26 @@ legend small{font-weight:400;color:var(--muted);margin-left:6px}
 .numbers label{display:flex;flex-direction:column;font-size:14px;color:var(--muted);gap:4px}
 .numbers input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
 .numbers input:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.pickers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field-label{font-size:14px;color:var(--muted)}
+.dropdown{position:relative}
+.dd-button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:46px;cursor:pointer;text-align:left}
+.dd-button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd-button:disabled{color:var(--muted);cursor:not-allowed}
+.dd-button:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.dd-button[aria-expanded=true]{border-color:var(--accent)}
+.dd-button[aria-expanded=true] .chev{transform:rotate(180deg)}
+.chev{width:18px;height:18px;flex:none;color:var(--muted);transition:transform .15s}
+.dd-panel{position:absolute;z-index:10;top:calc(100% + 6px);left:0;right:0;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgb(0 0 0 / .18);padding:6px}
+.dd-options{max-height:320px;overflow-y:auto}
+.dd-filter{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin-bottom:6px}
+.option{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:6px;cursor:pointer;min-height:40px}
+.option[hidden]{display:none}
+.option:hover{background:var(--bg)}
+.option input{width:18px;height:18px;accent-color:var(--accent);margin:0;flex:none}
+.group-name{font-size:12px;font-weight:600;color:var(--muted);padding:10px 10px 4px;letter-spacing:.02em}
+.group .note,.group .error{padding:4px 10px;margin:0}
 h3{font-size:14px;font-weight:600;margin:12px 0 8px}
 h3 small{font-weight:400;color:var(--muted)}
 #go{font:inherit;font-weight:600;font-size:17px;padding:12px 26px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);cursor:pointer;min-height:48px}
@@ -56,8 +76,28 @@ footer{margin-top:40px;font-size:13px;color:var(--muted)}
   <p class="lede">Pick brands, models and must-haves. You get the 10 cheapest manufacturer-approved cars in UK stock, with a link to each one on the brand's own site.</p>
 
   <form id="search" novalidate>
-    <fieldset><legend>Brands</legend><div class="row" id="brands"></div></fieldset>
-    <div id="models"></div>
+    <fieldset>
+      <legend>Car</legend>
+      <div class="pickers">
+        <div class="field">
+          <span class="field-label" id="brand-label">Brand</span>
+          <div class="dropdown" id="brand-dd">
+            <button type="button" class="dd-button" aria-haspopup="true" aria-expanded="false" aria-labelledby="brand-label brand-summary"><span id="brand-summary"></span><svg class="chev" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="dd-panel" hidden><div class="dd-options" id="brands"></div></div>
+          </div>
+        </div>
+        <div class="field">
+          <span class="field-label" id="model-label">Model</span>
+          <div class="dropdown" id="model-dd">
+            <button type="button" class="dd-button" aria-haspopup="true" aria-expanded="false" aria-labelledby="model-label model-summary"><span id="model-summary"></span><svg class="chev" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="dd-panel" hidden>
+              <input class="dd-filter" id="model-filter" type="search" placeholder="Filter models" aria-label="Filter models" autocomplete="off">
+              <div class="dd-options" id="model-groups"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </fieldset>
     <fieldset>
       <legend>Must-haves</legend>
       <div class="numbers">

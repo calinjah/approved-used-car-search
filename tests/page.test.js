@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { monthYear, parseModels, readForm, renderModelBoxes, renderResults } from "../src/page.js";
+import { monthYear, parseModels, readForm, renderModelGroup, renderOptions, renderResults, summaryLabel } from "../src/page.js";
 
 const listing = {
   brand: "Toyota",
@@ -58,10 +58,25 @@ test("empty results say so", () => {
   assert.match(renderResults([]), /No approved listings match/);
 });
 
-test("model boxes are alphabetical and carry Brand:Model values", () => {
-  const html = renderModelBoxes("Toyota", ["Yaris", "bZ4X", "RAV4"]);
+test("model group is alphabetical, headed by the brand, with Brand:Model values", () => {
+  const html = renderModelGroup("Toyota", ["Yaris", "bZ4X", "RAV4"]);
+  assert.match(html, /<div class="group-name">Toyota<\/div>/);
   assert.ok(html.indexOf("Toyota:bZ4X") < html.indexOf("Toyota:RAV4"));
   assert.ok(html.indexOf("Toyota:RAV4") < html.indexOf("Toyota:Yaris"));
+  assert.match(html, /data-label="rav4"/);
+});
+
+test("options render as escaped checkbox rows", () => {
+  const html = renderOptions("brand", ["Toyota", "A&B"]);
+  assert.match(html, /<input type="checkbox" name="brand" value="Toyota">/);
+  assert.match(html, /value="A&amp;B"/);
+});
+
+test("summaryLabel names up to two choices, then counts the rest", () => {
+  assert.equal(summaryLabel([], "Any model"), "Any model");
+  assert.equal(summaryLabel(["Toyota:RAV4"], "Any model"), "RAV4");
+  assert.equal(summaryLabel(["Toyota", "Lexus"], "Choose brands"), "Toyota, Lexus");
+  assert.equal(summaryLabel(["Toyota:RAV4", "Lexus:NX", "Lexus:UX"], "Any model"), "RAV4, NX +1 more");
 });
 
 test("monthYear reads the calendar date without a time zone shift", () => {

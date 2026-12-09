@@ -10,7 +10,7 @@ Supported brands: **Toyota** and **Lexus** (both on Toyota Europe's used-car pla
 
 It's a static page, served by GitHub Pages. Your browser calls Toyota Europe's listings API directly, and that API accepts calls from any website. There's no server and nothing to install.
 
-- When you tick a brand, the page loads that brand's models in stock, which takes a few seconds.
+- Choose brands and models from the drop-downs. When you choose a brand, the page loads that brand's models in stock, which takes a few seconds.
 - Only cars in the brand's approved scheme are shown: Toyota Approved Used and Lexus SELECT.
 - Results are ranked cheapest first, then by lower mileage, then by newer registration.
 

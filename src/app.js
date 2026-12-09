@@ -2,10 +2,11 @@
 
 import { FUEL_TYPES, TRANSMISSIONS } from "./criteria.js";
 import { postJson } from "./http.js";
-import { escapeHtml, readForm, renderModelBoxes, renderResults } from "./page.js";
+import { escapeHtml, readForm, renderModelGroup, renderOptions, renderResults, summaryLabel } from "./page.js";
 import { SUPPORTED_BRANDS, fetchModelOptions, search } from "./search.js";
 
-const $ = (selector) => document.querySelector(selector);
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const modelOptions = {}; // brand -> model name -> code, filled as brands are ticked
 
 const chips = (name, values) =>
@@ -13,38 +14,79 @@ const chips = (name, values) =>
     .map((v) => `<label class="chip"><input type="checkbox" name="${name}" value="${escapeHtml(v)}"><span>${escapeHtml(v)}</span></label>`)
     .join("");
 
-$("#brands").innerHTML = chips("brand", SUPPORTED_BRANDS);
+$("#brands").innerHTML = renderOptions("brand", SUPPORTED_BRANDS);
+$("#model-groups").innerHTML = SUPPORTED_BRANDS.map(
+  (b) => `<div class="group" id="models-${b}" hidden></div>`,
+).join("");
 $("#fuels").innerHTML = chips("fuel", FUEL_TYPES);
 $("#gearboxes").innerHTML = chips("transmission", TRANSMISSIONS);
-$("#models").innerHTML = SUPPORTED_BRANDS.map(
-  (b) => `<fieldset class="models" id="models-${b}" hidden><legend>${escapeHtml(b)} models <small>none ticked = any</small></legend><div class="grid"></div></fieldset>`,
-).join("");
+
+const chosenBrands = () => $$('input[name="brand"]:checked').map((i) => i.value);
+const chosenModels = () =>
+  $$('input[name="model"]:checked').map((i) => i.value).filter((v) => chosenBrands().includes(v.split(":")[0]));
+
+function refreshSummaries() {
+  const brands = chosenBrands();
+  $("#brand-summary").textContent = summaryLabel(brands, "Choose brands");
+  $("#model-summary").textContent = brands.length ? summaryLabel(chosenModels(), "Any model") : "Choose a brand first";
+  $("#model-dd .dd-button").disabled = brands.length === 0;
+}
+
+// Drop-downs: the button toggles its panel; a click outside or Escape closes it.
+function close(dd) {
+  $(".dd-panel", dd).hidden = true;
+  $(".dd-button", dd).setAttribute("aria-expanded", "false");
+}
+for (const dd of $$(".dropdown")) {
+  $(".dd-button", dd).addEventListener("click", () => {
+    const opening = $(".dd-panel", dd).hidden;
+    $$(".dropdown").forEach(close);
+    if (!opening) return;
+    $(".dd-panel", dd).hidden = false;
+    $(".dd-button", dd).setAttribute("aria-expanded", "true");
+    ($(".dd-filter", dd) || $("input", $(".dd-panel", dd)))?.focus();
+  });
+  dd.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    close(dd);
+    $(".dd-button", dd).focus();
+  });
+}
+document.addEventListener("click", (event) => {
+  for (const dd of $$(".dropdown")) if (!dd.contains(event.target)) close(dd);
+});
+
+$("#model-filter").addEventListener("input", (event) => {
+  const text = event.target.value.trim().toLowerCase();
+  for (const option of $$("#model-groups .option")) option.hidden = !option.dataset.label.includes(text);
+});
 
 async function showModels(brand) {
-  const box = $(`#models-${brand} .grid`);
+  const group = $(`#models-${brand}`);
   if (brand in modelOptions) return;
-  box.innerHTML = `<p class="note">Loading ${escapeHtml(brand)} models in stock…</p>`;
+  group.innerHTML = `<div class="group-name">${escapeHtml(brand)}</div><p class="note">Loading models in stock…</p>`;
   try {
     modelOptions[brand] = await fetchModelOptions(postJson, brand);
-    box.innerHTML = renderModelBoxes(brand, Object.keys(modelOptions[brand]));
+    group.innerHTML = renderModelGroup(brand, Object.keys(modelOptions[brand]));
   } catch (e) {
-    box.innerHTML = `<p class="error">Could not load ${escapeHtml(brand)} models: ${escapeHtml(e.message)}</p>`;
+    group.innerHTML = `<div class="group-name">${escapeHtml(brand)}</div><p class="error">Could not load models: ${escapeHtml(e.message)}</p>`;
   }
 }
 
 $("#brands").addEventListener("change", (event) => {
   const brand = event.target.value;
-  const section = $(`#models-${brand}`);
-  section.hidden = !event.target.checked;
+  $(`#models-${brand}`).hidden = !event.target.checked;
   if (event.target.checked) showModels(brand);
+  refreshSummaries();
 });
+$("#model-groups").addEventListener("change", refreshSummaries);
+refreshSummaries();
 
 function formValues(form) {
   const data = new FormData(form);
-  const checkedModels = data.getAll("model").filter((v) => data.getAll("brand").includes(v.split(":")[0]));
   return {
-    brand: data.getAll("brand"),
-    model: checkedModels,
+    brand: chosenBrands(),
+    model: chosenModels(),
     maxPrice: data.get("maxPrice"),
     maxMileage: data.get("maxMileage"),
     minYear: data.get("minYear"),
@@ -55,6 +97,7 @@ function formValues(form) {
 
 $("#search").addEventListener("submit", async (event) => {
   event.preventDefault();
+  $$(".dropdown").forEach(close);
   const out = $("#results");
   const button = $("#go");
   let criteria;
