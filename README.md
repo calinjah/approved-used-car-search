@@ -8,6 +8,16 @@ Python 3.11 or later, standard library only.
 
 ## Usage
 
+### Picker page
+
+```
+python -m carsearch serve
+```
+
+Open http://127.0.0.1:8000/, tick brands, models and must-haves, and press **Find top 10**. The page loads each brand's model list from the listings API when it starts, which takes about 10 seconds.
+
+### Command line
+
 List the model options for a brand:
 
 ```

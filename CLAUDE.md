@@ -8,7 +8,7 @@ Searches UK manufacturer approved-used stock across brands and returns the top 1
 - **Auth:** none. The tool reads public listing data only.
 - **External services:**
   - Toyota Europe used-car API (`usc-webcomponents.toyota-europe.com/v1/api/usedcars/results/gb/en`), which serves both Toyota and Lexus.
-  - Brand stock pages (`toyota.co.uk`, `lexus.co.uk`), which are the source of the model options.
+  - Model options come from the same API: one call gets the model codes in stock, then one small call per code gets its name. Don't scrape the brand stock pages for them, because their cache sometimes serves a version without the model list.
 - **Brand status:** Toyota and Lexus are implemented. BMW, Audi, Mercedes-Benz and Volkswagen are planned but blocked today. See the [source map](https://claude.ai/artifact/HdsQUb995fqPnEmYJZbWPB).
 
 Directory map:
@@ -17,7 +17,7 @@ Directory map:
 - `carsearch/toyota_europe.py`: adapter for the Toyota Europe platform (Toyota and Lexus). It builds requests, parses results, checks approved status and builds listing URLs.
 - `carsearch/search.py`: runs every chosen brand, ranks the results and returns the top 10.
 - `carsearch/web.py`: the picker page (form, results, HTTP handler).
-- `carsearch/http.py`: thin GET and POST helpers.
+- `carsearch/http.py`: thin JSON POST helper.
 - `carsearch/__main__.py`: CLI with the `models`, `search` and `serve` commands.
 - `tests/`: unittest tests. `tests/fixtures/` holds trimmed real API and page responses.
 

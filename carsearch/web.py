@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 from carsearch import search as search_module
-from carsearch import toyota_europe
+from carsearch.search import ModelOptions
 from carsearch.criteria import FUEL_TYPES, TRANSMISSIONS, SearchCriteria, parse_models
 from carsearch.listing import Listing
 
@@ -29,11 +29,6 @@ ol.results { padding-left: 1.5rem; }
 ol.results li { margin-bottom: 1rem; }
 .meta { color: #555; font-size: .9rem; }
 """
-
-
-def load_model_options() -> dict[str, list[str]]:
-    """Model names per supported brand, read live from each brand's stock page."""
-    return {brand: sorted(toyota_europe.fetch_model_options(site)) for brand, site in toyota_europe.SITES.items()}
 
 
 def _optional_int(query: dict[str, list[str]], name: str) -> int | None:
@@ -64,11 +59,11 @@ def _checkbox(name: str, value: str, label: str, query: dict[str, list[str]]) ->
     return f'<label><input type="checkbox" name="{name}" value="{escape(value)}"{checked}> {escape(label)}</label>'
 
 
-def render_form(model_options: dict[str, list[str]], query: dict[str, list[str]]) -> str:
+def render_form(model_options: ModelOptions, query: dict[str, list[str]]) -> str:
     brand_boxes = "".join(_checkbox("brand", b, b, query) for b in model_options)
     model_sets = "".join(
         f"<fieldset><legend>{escape(brand)} models (none ticked = any)</legend><div class=\"options\">"
-        + "".join(_checkbox("model", f"{brand}:{m}", m, query) for m in models)
+        + "".join(_checkbox("model", f"{brand}:{m}", m, query) for m in sorted(models))
         + "</div></fieldset>"
         for brand, models in model_options.items()
     )
@@ -106,7 +101,7 @@ def render_results(results: list[Listing]) -> str:
 
 
 def render_page(
-    model_options: dict[str, list[str]],
+    model_options: ModelOptions,
     query: dict[str, list[str]],
     results: list[Listing] | None,
     error: str | None,
@@ -123,7 +118,7 @@ def render_page(
     )
 
 
-def make_handler(model_options: dict[str, list[str]]) -> type[BaseHTTPRequestHandler]:
+def make_handler(model_options: ModelOptions) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
             url = urlsplit(self.path)
@@ -136,11 +131,13 @@ def make_handler(model_options: dict[str, list[str]]) -> type[BaseHTTPRequestHan
                 return
             try:
                 criteria = parse_form(query)
+                for brand, models in criteria.models.items():
+                    search_module.model_codes(brand, models, model_options)  # rejects unknown models
             except ValueError as e:
                 self._send(400, render_page(model_options, query, None, str(e)))
                 return
             try:
-                results = search_module.search(criteria)
+                results = search_module.search(criteria, model_options)
             except Exception as e:  # report the failure on the page and in the server log
                 traceback.print_exc()
                 self._send(500, render_page(model_options, query, None, f"Search failed: {e}"))
@@ -159,7 +156,7 @@ def make_handler(model_options: dict[str, list[str]]) -> type[BaseHTTPRequestHan
 
 
 def serve(host: str, port: int) -> None:
-    model_options = load_model_options()
+    model_options = search_module.fetch_model_options(search_module.supported_brands())
     server = ThreadingHTTPServer((host, port), make_handler(model_options))
     print(f"Open http://{host}:{port}/")
     server.serve_forever()

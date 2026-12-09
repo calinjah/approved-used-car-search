@@ -4,7 +4,7 @@ import argparse
 import sys
 
 from carsearch import search as search_module
-from carsearch import toyota_europe, web
+from carsearch import web
 from carsearch.criteria import FUEL_TYPES, TRANSMISSIONS, SearchCriteria, parse_models
 from carsearch.listing import Listing
 
@@ -44,7 +44,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str]) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "models":
-        for name in sorted(toyota_europe.fetch_model_options(toyota_europe.SITES[args.brand])):
+        for name in sorted(search_module.fetch_model_options([args.brand])[args.brand]):
             print(name)
         return 0
     if args.command == "serve":
@@ -59,7 +59,8 @@ def main(argv: list[str]) -> int:
         fuel_types=args.fuel,
         transmissions=args.transmission,
     )
-    results = search_module.search(criteria)
+    model_options = search_module.fetch_model_options([b for b, models in criteria.models.items() if models])
+    results = search_module.search(criteria, model_options)
     if not results:
         print("No approved listings match.")
     for rank, listing in enumerate(results, start=1):

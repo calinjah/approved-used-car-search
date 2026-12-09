@@ -48,7 +48,21 @@ class CriteriaTest(unittest.TestCase):
 
     def test_search_rejects_unsupported_brand(self):
         with self.assertRaises(ValueError):
-            search.search(SearchCriteria(models={"Audi": []}))
+            search.search(SearchCriteria(models={"Audi": []}), {})
+
+
+class ModelCodesTest(unittest.TestCase):
+    OPTIONS = {"Toyota": {"RAV4": "RA", "Yaris": "YA"}}
+
+    def test_maps_names_to_codes(self):
+        self.assertEqual(search.model_codes("Toyota", ["Yaris", "RAV4"], self.OPTIONS), ["YA", "RA"])
+
+    def test_no_models_means_any(self):
+        self.assertEqual(search.model_codes("Lexus", [], self.OPTIONS), [])
+
+    def test_unknown_model_raises(self):
+        with self.assertRaises(ValueError):
+            search.model_codes("Toyota", ["Supra"], self.OPTIONS)
 
 
 class ParseModelsTest(unittest.TestCase):

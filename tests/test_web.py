@@ -9,7 +9,7 @@ from unittest import mock
 from carsearch import web
 from carsearch.listing import Listing
 
-OPTIONS = {"Toyota": ["RAV4", "Yaris"], "Lexus": ["NX"]}
+OPTIONS = {"Toyota": {"Yaris": "YA", "RAV4": "RA"}, "Lexus": {"NX": "NX"}}
 
 
 def make_listing() -> Listing:
@@ -74,6 +74,10 @@ class RenderTest(unittest.TestCase):
         self.assertIn("Icon &lt;Hybrid&gt;", page)
         self.assertIn("£21,146", page)
 
+    def test_models_listed_alphabetically(self):
+        page = web.render_page(OPTIONS, {}, None, None)
+        self.assertLess(page.index('value="Toyota:RAV4"'), page.index('value="Toyota:Yaris"'))
+
     def test_empty_results_say_so(self):
         self.assertIn("No approved listings match.", web.render_page(OPTIONS, {"brand": ["Toyota"]}, [], None))
 
@@ -107,6 +111,12 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn("Top 1 approved listings", body)
         self.assertEqual(search.call_args.args[0].models, {"Toyota": ["RAV4"]})
+        self.assertIs(search.call_args.args[1], OPTIONS)
+
+    def test_unknown_model_is_400(self):
+        status, body = self.get("/?brand=Toyota&model=Toyota%3ASupra")
+        self.assertEqual(status, 400)
+        self.assertIn("Unknown Toyota models", body)
 
     def test_bad_input_is_400_with_message(self):
         status, body = self.get("/?max_price=20000")

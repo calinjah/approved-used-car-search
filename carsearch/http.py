@@ -11,19 +11,6 @@ class HttpError(RuntimeError):
     pass
 
 
-def build_get_request(url: str) -> urllib.request.Request:
-    # Without an Accept header, toyota.co.uk and lexus.co.uk serve a page with no filter state.
-    return urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html"})
-
-
-def get_text(url: str) -> str:
-    request = build_get_request(url)
-    with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
-        if response.status != 200:
-            raise HttpError(f"GET {url} returned HTTP {response.status}")
-        return response.read().decode("utf-8")
-
-
 def post_json(url: str, body: dict) -> dict:
     request = urllib.request.Request(
         url,

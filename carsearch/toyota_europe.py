@@ -1,13 +1,12 @@
 """Toyota and Lexus UK approved-used stock.
 
-Both brands run on Toyota Europe's used-car platform. Listings come from a JSON API that the
-brands' own stock pages call; model options are embedded in each stock page's HTML.
+Both brands run on Toyota Europe's used-car platform. Listings and model options both come from
+the JSON API that the brands' own stock pages call.
 """
 
-import html
-import json
 import re
 import unicodedata
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import date
 
@@ -17,6 +16,7 @@ from carsearch.listing import Listing
 
 API_RESULTS_URL = "https://usc-webcomponents.toyota-europe.com/v1/api/usedcars/results/gb/en?brand={brand}"
 PAGE_SIZE = 50
+MODEL_LOOKUP_WORKERS = 8
 
 FUEL_CODES = {"Petrol": "1", "Diesel": "2", "Hybrid": "5", "Plug-In Hybrid": "6", "All-Electric": "3"}
 TRANSMISSION_CODES = {"Automatic": "AT", "Manual": "MT"}
@@ -50,27 +50,50 @@ LEXUS = BrandSite(
 )
 SITES = {site.brand: site for site in (TOYOTA, LEXUS)}
 
-_FILTER_STATE = re.compile(r'<div id="[^"]*-data"[^>]*>(\{&quot;carFilters&quot;.*?)</div>', re.S)
+def _request_body(site: BrandSite, filters: list[dict], offset: int, result_count: int) -> dict:
+    return {
+        "uscEnv": "production",
+        "filters": filters,
+        "filterContext": "used",
+        "offset": offset,
+        "resultCount": result_count,
+        "sortOrder": "cashAsc",
+        "distributorCode": site.distributor_code,
+    }
 
 
-def parse_model_options(site: BrandSite, page_html: str) -> dict[str, str]:
-    """Map model name to API model code for the site's own brand, from its stock page HTML."""
-    match = _FILTER_STATE.search(page_html)
-    if match is None:
-        raise ValueError(f"No car filter state found on {site.stock_page_url}")
-    state = json.loads(html.unescape(match.group(1)))
-    values = state["carFilters"]["usedCarModel"]["values"]
-    return {v["label"]: v["id"] for v in values if v["brandId"] == site.brand_id}
+def _post(site: BrandSite, body: dict) -> dict:
+    return http.post_json(API_RESULTS_URL.format(brand=site.api_brand), body)
+
+
+def _brand_filter(site: BrandSite) -> dict:
+    return {"filterId": "usedCarBrand", "valueIds": [site.brand_id]}
+
+
+def _model_name(site: BrandSite, code: str) -> str | None:
+    """Name of model `code`, or None when the site has no car of its own brand with that code."""
+    filters = [_brand_filter(site), {"filterId": "usedCarModel", "valueIds": [code]}]
+    results = _post(site, _request_body(site, filters, offset=0, result_count=1))["results"]
+    return results[0]["product"]["model"]["description"] if results else None
 
 
 def fetch_model_options(site: BrandSite) -> dict[str, str]:
-    return parse_model_options(site, http.get_text(site.stock_page_url))
+    """Map model name to API model code, for the site's own brand's models in stock.
+
+    The API's model aggregation lists codes for every make in stock, with no names, so each code
+    is named by looking up one of its cars; codes of other makes find no car of this brand.
+    """
+    page = _post(site, _request_body(site, [_brand_filter(site)], offset=0, result_count=0))
+    codes = [a["valueId"] for a in page["aggregations"]["usedCarModel"]]
+    with ThreadPoolExecutor(MODEL_LOOKUP_WORKERS) as pool:
+        names = list(pool.map(lambda code: _model_name(site, code), codes))
+    return {name: code for code, name in zip(codes, names) if name is not None}
 
 
 def build_request(
     site: BrandSite, criteria: SearchCriteria, model_codes: list[str], offset: int
 ) -> dict:
-    filters: list[dict] = [{"filterId": "usedCarBrand", "valueIds": [site.brand_id]}]
+    filters: list[dict] = [_brand_filter(site)]
     if model_codes:
         filters.append({"filterId": "usedCarModel", "valueIds": model_codes})
     if criteria.max_price is not None:
@@ -85,15 +108,7 @@ def build_request(
         filters.append(
             {"filterId": "usedCarTransmission", "valueIds": [TRANSMISSION_CODES[t] for t in criteria.transmissions]}
         )
-    return {
-        "uscEnv": "production",
-        "filters": filters,
-        "filterContext": "used",
-        "offset": offset,
-        "resultCount": PAGE_SIZE,
-        "sortOrder": "cashAsc",
-        "distributorCode": site.distributor_code,
-    }
+    return _request_body(site, filters, offset, PAGE_SIZE)
 
 
 def _slug_part(value: str) -> str:
@@ -148,23 +163,12 @@ def parse_listing(site: BrandSite, result: dict) -> Listing:
     )
 
 
-def search(site: BrandSite, criteria: SearchCriteria, limit: int) -> list[Listing]:
-    """Up to `limit` approved listings matching `criteria`, cheapest first."""
-    wanted_models = criteria.models[site.brand]
-    model_codes: list[str] = []
-    if wanted_models:
-        options = fetch_model_options(site)
-        unknown = [m for m in wanted_models if m not in options]
-        if unknown:
-            raise ValueError(f"Unknown {site.brand} models: {unknown}. Choose from {sorted(options)}.")
-        model_codes = [options[m] for m in wanted_models]
-
+def search(site: BrandSite, criteria: SearchCriteria, model_codes: list[str], limit: int) -> list[Listing]:
+    """Up to `limit` approved listings matching `criteria` and `model_codes` (empty = any), cheapest first."""
     listings: list[Listing] = []
     offset = 0
     while len(listings) < limit:
-        response = http.post_json(
-            API_RESULTS_URL.format(brand=site.api_brand), build_request(site, criteria, model_codes, offset)
-        )
+        response = _post(site, build_request(site, criteria, model_codes, offset))
         page = response["results"]
         listings += [parse_listing(site, r) for r in page if is_approved(site, r)]
         offset += len(page)
