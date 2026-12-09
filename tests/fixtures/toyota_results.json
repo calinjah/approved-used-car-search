@@ -1,0 +1,170 @@
+{
+ "totalResultCount": 3,
+ "results": [
+  {
+   "id": "d9d4d22f-96d6-447b-95f6-cddf3b71781d",
+   "ucProgram": {
+    "code": "4",
+    "description": "Toyota Approved Used"
+   },
+   "mileage": {
+    "value": 10,
+    "unit": {
+     "code": "6",
+     "description": "mi"
+    }
+   },
+   "history": {
+    "registrationDate": "2026-09-28"
+   },
+   "price": {
+    "sellingPriceInclVAT": 82990
+   },
+   "product": {
+    "brand": {
+     "code": "38",
+     "description": "Toyota"
+    },
+    "model": {
+     "code": "LC",
+     "description": "Land Cruiser"
+    },
+    "versionName": "Invincible",
+    "bodyType": "5D - SUV LWB",
+    "transmission": {
+     "transmissionType": {
+      "code": "AT",
+      "description": "Automatic"
+     }
+    },
+    "engine": {
+     "marketingFuelType": {
+      "code": "5",
+      "description": "Hybrid"
+     }
+    }
+   },
+   "dealer": {
+    "name": "Listers Toyota (Cheltenham)",
+    "address": {
+     "city": "Cheltenham",
+     "zip": "GL51 9DT"
+    },
+    "geoLocation": {
+     "lat": 51.911886,
+     "lon": -2.096017
+    }
+   }
+  },
+  {
+   "id": "c1469f6f-6dbd-4d2f-8c3a-fe2679ff9da9",
+   "ucProgram": {
+    "code": "4",
+    "description": "Toyota Approved Used"
+   },
+   "mileage": {
+    "value": 1002,
+    "unit": {
+     "code": "6",
+     "description": "mi"
+    }
+   },
+   "history": {
+    "registrationDate": "2026-09-04"
+   },
+   "price": {
+    "sellingPriceInclVAT": 81787
+   },
+   "product": {
+    "brand": {
+     "code": "38",
+     "description": "Toyota"
+    },
+    "model": {
+     "code": "LC",
+     "description": "Land Cruiser"
+    },
+    "versionName": "Invincible",
+    "bodyType": "5D - SUV LWB",
+    "transmission": {
+     "transmissionType": {
+      "code": "AT",
+      "description": "Automatic"
+     }
+    },
+    "engine": {
+     "marketingFuelType": {
+      "code": "5",
+      "description": "Hybrid"
+     }
+    }
+   },
+   "dealer": {
+    "name": "Howards Toyota",
+    "address": {
+     "city": "Weston Super Mare",
+     "zip": "BS23 3YN"
+    },
+    "geoLocation": {
+     "lat": 51.341178,
+     "lon": -2.954639
+    }
+   }
+  },
+  {
+   "id": "5e56c11e-2d40-4c22-ad5b-1aa7bff38179",
+   "ucProgram": {
+    "code": "3",
+    "description": "No"
+   },
+   "mileage": {
+    "value": 46194,
+    "unit": {
+     "code": "6",
+     "description": "mi"
+    }
+   },
+   "history": {
+    "registrationDate": "2014-09-01"
+   },
+   "price": {
+    "sellingPriceInclVAT": 59995
+   },
+   "product": {
+    "brand": {
+     "code": "38",
+     "description": "Toyota"
+    },
+    "model": {
+     "code": "LC",
+     "description": "Land Cruiser"
+    },
+    "versionName": "4.5 D-4D V8 Auto 4WD Euro 5 5dr",
+    "bodyType": "SUV",
+    "transmission": {
+     "transmissionType": {
+      "code": "AT",
+      "description": "Automatic"
+     }
+    },
+    "engine": {
+     "marketingFuelType": {
+      "code": "2",
+      "description": "Diesel"
+     }
+    }
+   },
+   "dealer": {
+    "name": "Mid Ulster Cars",
+    "address": {
+     "city": "Cookstown",
+     "zip": "BT80 8TL"
+    },
+    "geoLocation": {
+     "lat": 54.631466,
+     "lon": -6.741311
+    }
+   }
+  }
+ ]
+}
