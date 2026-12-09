@@ -9,7 +9,7 @@ Searches UK manufacturer approved-used stock across brands and returns the top 1
 - **External services:**
   - Toyota Europe used-car API (`usc-webcomponents.toyota-europe.com/v1/api/usedcars/results/gb/en`), which serves both Toyota and Lexus.
   - Model options come from the same API: one call gets the model codes in stock, then one small call per code gets its name. Don't scrape the brand stock pages for them, because their cache sometimes serves a version without the model list.
-- **Brand status:** Toyota and Lexus are implemented. BMW, Audi, Mercedes-Benz and Volkswagen are planned but blocked today. See the [source map](https://claude.ai/artifact/HdsQUb995fqPnEmYJZbWPB).
+- **Brand status:** Toyota and Lexus are implemented. BMW, Audi, Mercedes-Benz and Volkswagen are blocked today, so `index.html` has plain links to each one's own used-car search (`#others`). The links don't carry filters, because their search URL formats couldn't be confirmed. See the [source map](https://claude.ai/artifact/HdsQUb995fqPnEmYJZbWPB).
 
 Directory map:
 - `index.html`: the page and its styles.

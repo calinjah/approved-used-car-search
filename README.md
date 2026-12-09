@@ -4,7 +4,7 @@
 
 Pick brands, models and must-haves, and get the 10 best-value manufacturer-approved cars in UK stock, with a link to each car on the brand's own site.
 
-Supported brands: **Toyota** and **Lexus** (both on Toyota Europe's used-car platform). BMW, Audi, Mercedes-Benz and Volkswagen are planned; see the [source map](https://claude.ai/artifact/HdsQUb995fqPnEmYJZbWPB) for what blocks each one today.
+Supported brands: **Toyota** and **Lexus** (both on Toyota Europe's used-car platform). BMW, Audi, Mercedes-Benz and Volkswagen don't allow automated reading of their stock, so the page links to each one's own used-car search instead, without carrying over your filters. See the [source map](https://claude.ai/artifact/HdsQUb995fqPnEmYJZbWPB) for what blocks each one.
 
 ## How it works
 
