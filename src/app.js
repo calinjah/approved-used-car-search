@@ -4,6 +4,9 @@ import { FUEL_TYPES, TRANSMISSIONS } from "./criteria.js";
 import { postJson } from "./http.js";
 import { escapeHtml, localIsoDate, readForm, renderModelGroup, renderOptions, renderResults, summaryLabel } from "./page.js";
 import { SUPPORTED_BRANDS, fetchModelOptions, search } from "./search.js";
+import { watchIssueUrl } from "./watch.js";
+
+const REPO = "calinjah/approved-used-car-search";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -117,4 +120,16 @@ $("#search").addEventListener("submit", async (event) => {
   } finally {
     button.disabled = false;
   }
+});
+
+$("#watch").addEventListener("click", () => {
+  const values = formValues($("#search"));
+  let url;
+  try {
+    url = watchIssueUrl(REPO, values);
+  } catch (e) {
+    $("#results").innerHTML = `<p class="error">${escapeHtml(e.message)}</p>`;
+    return;
+  }
+  window.open(url, "_blank", "noopener");
 });

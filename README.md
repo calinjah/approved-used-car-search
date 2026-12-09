@@ -14,6 +14,12 @@ It's a static page, served by GitHub Pages. Your browser calls Toyota Europe's l
 - Only cars in the brand's approved scheme are shown: Toyota Approved Used and Lexus SELECT.
 - Results are ranked by best-buy score: the price plus £1,000 for each year of age and £800 for each 10,000 miles. Lowest wins. Up to 100 of the cheapest matching cars per brand are scored.
 
+## Watching a search
+
+Press **Watch this search** to open a GitHub issue that holds the search (you need a free GitHub account). Every morning at 07:00 UTC, the [Watch searches](.github/workflows/watch.yml) job reruns every open watch. It comments with any car in the top 10 best buys that it hasn't reported before, and GitHub emails you. Close the issue to stop watching. Watched searches are public, because the repo is public.
+
+To run the job straight away, open Actions, choose **Watch searches**, then **Run workflow**.
+
 ## Develop
 
 Run it locally from any static file server, for example:

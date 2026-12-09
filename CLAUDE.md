@@ -4,7 +4,7 @@ Searches UK manufacturer approved-used stock across brands and returns the top 1
 
 ## Architecture
 - **Stack:** a static web page: plain HTML, CSS and JavaScript ES modules, with no framework and no build step. It's hosted on GitHub Pages from `main` (repo root) at https://calinjah.github.io/approved-used-car-search/. It was chosen so the user can just open a link, with no server or install. It replaced an earlier Python version.
-- **Infrastructure:** GitHub Pages only. The browser calls the brand APIs directly. This only works because the Toyota Europe API sends `Access-Control-Allow-Origin: *`. A brand whose API doesn't allow cross-origin calls can't be added without a server.
+- **Infrastructure:** GitHub Pages, plus one GitHub Actions workflow (`.github/workflows/watch.yml`) for daily watching. The browser calls the brand APIs directly. This only works because the Toyota Europe API sends `Access-Control-Allow-Origin: *`. A brand whose API doesn't allow cross-origin calls can't be added without a server.
 - **Auth:** none. The page reads public listing data only.
 - **External services:**
   - Toyota Europe used-car API (`usc-webcomponents.toyota-europe.com/v1/api/usedcars/results/gb/en`), which serves both Toyota and Lexus.
@@ -18,14 +18,17 @@ Directory map:
 - `src/criteria.js`: builds and validates the search (`makeCriteria`, `parseOptionalInt`, fuel and gearbox options).
 - `src/toyotaEurope.js`: adapter for the Toyota Europe platform (Toyota and Lexus). It builds requests, parses results, checks approved status and builds listing URLs.
 - `src/search.js`: runs every chosen brand, resolves model names to codes, ranks the results and returns the top 10.
-- `src/http.js`: the one network helper, `postJson`.
+- `src/http.js`: the network helpers: `postJson` for brand APIs, and `githubJson` for the watch job.
+- `src/watch.js`: pure helpers for watched searches. It builds the watch issue link and body, parses it back, tracks which cars were already reported, and renders the comment.
+- `scripts/watch.js`: the daily job. It lists open watch issues (capped at 30), reruns each search and comments with new cars.
+- `.github/workflows/watch.yml`: runs the tests, then the job, daily at 07:00 UTC and on demand.
 - `tests/`: `node:test` suites. `tests/fixtures/` holds trimmed real API responses.
 
 ## Conventions
 - **Naming:** modules are named for their concern in camelCase (`toyotaEurope.js`, `criteria.js`), never `utils`. Adapter modules are named for the platform, not the brand, when brands share one. Tests are named `tests/<module>.test.js`.
 - **New brands:** add an adapter module that returns listing objects of the same shape (see `parseListing`), and register it in `search.js`. Keep brand-specific codes and IDs inside the adapter.
 - **Async:** always use async/await. Functions that hit the network take `post` (normally `postJson`) as their first argument, so tests can pass a fake. Don't mock modules.
-- **Error handling:** follow the one-path rule. Validate at boundaries (form input, HTTP responses, API data) and throw an `Error` whose message says what is wrong. Don't swallow errors, add silent fallbacks, use defaults for required data, or retry a request in the hope of a different answer. `app.js` is the only place that catches: it shows the message on the page.
+- **Error handling:** follow the one-path rule. Validate at boundaries (form input, HTTP responses, API data) and throw an `Error` whose message says what is wrong. Don't swallow errors, add silent fallbacks, use defaults for required data, or retry a request in the hope of a different answer. `app.js` catches to show the message on the page. The watch job catches only an invalid watch issue (untrusted input): it comments why and closes the issue. Any other job error fails the run, so GitHub emails the owner.
 - **Layer rules:**
   - Only adapters know brand APIs.
   - `search.js` and `page.js` only see criteria and listing objects.
@@ -56,6 +59,7 @@ Directory map:
   - Follow each site's robots.txt and terms. Don't work around bot protection (Audi and Mercedes-Benz currently return 403 to scripts).
   - Keep request volume low: page only until 100 approved cars per brand are found (the best-buy pool).
   - BMW's terms allow personal, non-commercial use only. A public deployment needs a licensed data route for the blocked brands.
+- **Watches:** watch issues are untrusted public input. Validate them with `parseWatchBody`, and run at most 30 per day. The job's token has only `issues: write` and `contents: read`.
 - **Public page:** the site is public, so anyone with the link can run searches. Only add a brand whose terms allow that. BMW's terms allow personal use only, so BMW can't go on this public page as it stands.
 
 ## Definition of Done
