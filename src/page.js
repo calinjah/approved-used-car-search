@@ -40,6 +40,12 @@ export function monthYear(isoDate) {
   return `${MONTHS[Number(month) - 1]} ${year}`;
 }
 
+/** Today's local calendar date as "YYYY-MM-DD" (never toISOString, which is UTC). */
+export function localIsoDate(date) {
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 export function renderResults(listings) {
   if (listings.length === 0) return `<p class="empty">No approved listings match. Try widening a must-have.</p>`;
   const items = listings
@@ -54,6 +60,7 @@ export function renderResults(listings) {
       <span>${escapeHtml(monthYear(l.registrationDate))}</span>
       <span>${escapeHtml(l.fuelType)}</span>
       <span>${escapeHtml(l.transmission)}</span>
+      <span class="score">Best-buy score ${escapeHtml(gbp(l.bestBuyScore))}</span>
     </div>
     <div class="dealer">${escapeHtml(`${l.dealerName}, ${l.dealerTown} ${l.dealerPostcode}`)} · from <a href="${escapeHtml(l.sourceSite)}" target="_blank" rel="noopener">${escapeHtml(new URL(l.sourceSite).host)}</a></div>
   </div>

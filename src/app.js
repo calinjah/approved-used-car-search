@@ -2,7 +2,7 @@
 
 import { FUEL_TYPES, TRANSMISSIONS } from "./criteria.js";
 import { postJson } from "./http.js";
-import { escapeHtml, readForm, renderModelGroup, renderOptions, renderResults, summaryLabel } from "./page.js";
+import { escapeHtml, localIsoDate, readForm, renderModelGroup, renderOptions, renderResults, summaryLabel } from "./page.js";
 import { SUPPORTED_BRANDS, fetchModelOptions, search } from "./search.js";
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -110,8 +110,8 @@ $("#search").addEventListener("submit", async (event) => {
   button.disabled = true;
   out.innerHTML = `<p class="note">Searching approved stock…</p>`;
   try {
-    const listings = await search(postJson, criteria, modelOptions);
-    out.innerHTML = `<h2>Top ${listings.length || ""} approved listings</h2>${renderResults(listings)}`;
+    const listings = await search(postJson, criteria, modelOptions, localIsoDate(new Date()));
+    out.innerHTML = `<h2>Top ${listings.length || ""} best buys</h2>${renderResults(listings)}`;
   } catch (e) {
     out.innerHTML = `<p class="error">Search failed: ${escapeHtml(e.message)}</p>`;
   } finally {

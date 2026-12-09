@@ -32,7 +32,7 @@ Directory map:
   - All network calls go through `src/http.js`.
   - `app.js` holds no logic worth testing.
 - **Approved only:** brand feeds contain part-exchanges and other makes. Keep only cars in the brand's approved scheme, checked by programme code in the adapter.
-- **Ranking:** cheapest first, then lowest mileage, then newest registration (`search.rank`).
+- **Ranking:** by best-buy score, lowest first: the price plus £1,000 per year of age (whole months) plus £800 per 10,000 miles (`search.bestBuyScore`). A tie goes to the cheaper car. Up to 100 of the cheapest matching approved cars per brand are scored (`CANDIDATES_PER_BRAND`). The user chose these figures on 2026-12-09.
 - **Dates:** keep registration dates as `YYYY-MM-DD` strings. Don't parse them with `new Date()`, because date-only strings parse as UTC.
 - **Style:** keep things simple. Don't add speculative abstractions or config. Each function does one thing. Keep diffs minimal and focused. When an interface changes, update all callers, with no shims.
 
@@ -54,7 +54,7 @@ Directory map:
 - **Input:** treat all form input as untrusted. Parse numbers explicitly, check options against known lists, and HTML-escape everything rendered (`escapeHtml`), including data from brand sites.
 - **Respecting the sites:**
   - Follow each site's robots.txt and terms. Don't work around bot protection (Audi and Mercedes-Benz currently return 403 to scripts).
-  - Keep request volume low: page only until 10 approved cars are found.
+  - Keep request volume low: page only until 100 approved cars per brand are found (the best-buy pool).
   - BMW's terms allow personal, non-commercial use only. A public deployment needs a licensed data route for the blocked brands.
 - **Public page:** the site is public, so anyone with the link can run searches. Only add a brand whose terms allow that. BMW's terms allow personal use only, so BMW can't go on this public page as it stands.
 

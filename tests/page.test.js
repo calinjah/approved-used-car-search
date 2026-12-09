@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { monthYear, parseModels, readForm, renderModelGroup, renderOptions, renderResults, summaryLabel } from "../src/page.js";
+import { localIsoDate, monthYear, parseModels, readForm, renderModelGroup, renderOptions, renderResults, summaryLabel } from "../src/page.js";
 
 const listing = {
   brand: "Toyota",
@@ -16,6 +16,7 @@ const listing = {
   dealerPostcode: "BD1 4SF",
   url: "https://www.toyota.co.uk/used-vehicles-in-stock/pdp.toyota-rav4-abc",
   sourceSite: "https://www.toyota.co.uk/used-vehicles-in-stock",
+  bestBuyScore: 29829,
 };
 
 test("readForm builds criteria from form fields", () => {
@@ -52,6 +53,7 @@ test("results link to the listing and source site, and escape text", () => {
   assert.match(html, /Icon &lt;Hybrid&gt;/);
   assert.match(html, /£21,146/);
   assert.match(html, /Jul 2021/);
+  assert.match(html, /Best-buy score £29,829/);
 });
 
 test("empty results say so", () => {
@@ -77,6 +79,10 @@ test("summaryLabel names up to two choices, then counts the rest", () => {
   assert.equal(summaryLabel(["Toyota:RAV4"], "Any model"), "RAV4");
   assert.equal(summaryLabel(["Toyota", "Lexus"], "Choose brands"), "Toyota, Lexus");
   assert.equal(summaryLabel(["Toyota:RAV4", "Lexus:NX", "Lexus:UX"], "Any model"), "RAV4, NX +1 more");
+});
+
+test("localIsoDate formats the local calendar date", () => {
+  assert.equal(localIsoDate(new Date(2026, 0, 5, 23, 30)), "2026-01-05");
 });
 
 test("monthYear reads the calendar date without a time zone shift", () => {
