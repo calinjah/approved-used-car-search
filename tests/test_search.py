@@ -2,8 +2,7 @@ import unittest
 from datetime import date
 
 from carsearch import search
-from carsearch.__main__ import parse_models
-from carsearch.criteria import SearchCriteria
+from carsearch.criteria import SearchCriteria, parse_models
 from carsearch.listing import Listing
 
 
